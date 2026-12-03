@@ -15,7 +15,7 @@ COPY app ./app
 COPY samples ./samples
 
 RUN useradd --uid 10001 --create-home appuser \
-    && mkdir -p /app/data/crops \
+    && mkdir -p /app/data/crops /app/data/crops/locks \
     && chown -R appuser:appuser /app
 USER appuser
 

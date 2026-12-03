@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 import os
 import re
@@ -29,7 +28,7 @@ from .models import (
     RoundOut,
     SampleOut,
 )
-from .rendering import CropRenderer, render_with_overlay
+from .rendering import CachedCrop, CropCacheError, CropRenderer, render_overlay
 from .sampling import crop_origin, project_boxes
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -65,7 +64,10 @@ app = FastAPI(
         "裁剪原点仅由 (seed, 样本号) 决定，与批次切分、顺序、并发和重启无关。\n\n"
         "在 /docs 演示：先 POST /rounds 开轮，然后 "
         "GET /rounds/{round}/samples/{n} 或 POST /rounds/{round}/batch。\n\n"
-        "预览图：/rounds/{round}/samples/{n}/preview。"
+        "预览图：/rounds/{round}/samples/{n}/preview。\n\n"
+        "取图前会校验磁盘上的裁剪缓存（结构完整、可解码、尺寸与哈希正确）；"
+        "坏缓存会在原图仍可读时自动重新裁剪修复。原图也读不到时返回 "
+        "503 crop_unavailable 并在 details 里点名样本；批取则整批报错。"
     ),
     lifespan=lifespan,
 )
@@ -86,11 +88,19 @@ class APIError(Exception):
 
 @app.exception_handler(APIError)
 async def api_error_handler(_: Request, exc: APIError):
+    # A temporarily unreadable source may come back; a changed source will not.
+    reasons = {
+        detail.get("reason")
+        for detail in (exc.details or [])
+        if isinstance(detail, dict)
+    }
+    headers = {"Retry-After": "2"} if "source_unreadable" in reasons else None
     return JSONResponse(
         status_code=exc.status,
         content=ErrorBody(
             code=exc.code, message=exc.message, details=exc.details
         ).model_dump(),
+        headers=headers,
     )
 
 
@@ -136,7 +146,7 @@ class LocatedSample:
         "annotations",
         "projected",
         "dropped",
-        "path",
+        "crop",
     )
 
     def __init__(self, round_: Round, sample_no: int) -> None:
@@ -175,13 +185,37 @@ class LocatedSample:
             width,
             height,
         )
-        self.path = renderer.render(
-            SAMPLES_DIR / sample["filename"],
-            crop_x,
-            crop_y,
-            round_.crop_width,
-            round_.crop_height,
-        )
+        try:
+            self.crop = renderer.get_crop(
+                SAMPLES_DIR / sample["filename"],
+                str(sample["sha256"]),
+                sample_no,
+                crop_x,
+                crop_y,
+                round_.crop_width,
+                round_.crop_height,
+            )
+        except CropCacheError as exc:
+            raise APIError(
+                503,
+                "crop_unavailable",
+                str(exc),
+                [
+                    {
+                        "sample_no": sample_no,
+                        "round": round_.name,
+                        "reason": exc.reason,
+                        "cache_reason": exc.cache_reason,
+                        "cache_file": exc.cache_path.name if exc.cache_path else None,
+                        "source_file": exc.source_path.name if exc.source_path else None,
+                    }
+                ],
+            ) from exc
+
+    @property
+    def sha256(self) -> str:
+        """Hash of the bytes actually served; always matches the cached file."""
+        return self.crop.sha256
 
 
 # --------------------------------------------------------------------------
@@ -341,8 +375,10 @@ def round_snapshot(round_name: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 
 
-def build_sample(round_: Round, located: LocatedSample, include_base64: bool) -> SampleOut:
-    data = located.path.read_bytes()
+def build_sample(
+    round_: Round, located: LocatedSample, include_base64: bool
+) -> tuple[SampleOut, CachedCrop]:
+    data = located.crop.data
     sample_no = int(located.sample["sample_no"])
     return SampleOut(
         sample_no=sample_no,
@@ -355,14 +391,14 @@ def build_sample(round_: Round, located: LocatedSample, include_base64: bool) ->
         ),
         image_url=f"/rounds/{round_.name}/samples/{sample_no}/image",
         preview_url=f"/rounds/{round_.name}/samples/{sample_no}/preview",
-        image_sha256=hashlib.sha256(data).hexdigest(),
+        image_sha256=located.sha256,
         image_base64=(
             base64.b64encode(data).decode("ascii") if include_base64 else None
         ),
         annotations=[dict(b) for b in located.projected],
         dropped_outside=located.dropped,
         annotation_revision=round_.annotation_rev,
-    )
+    ), located.crop
 
 
 @app.get(
@@ -379,7 +415,8 @@ def get_sample_for_round(
     ] = False,
 ) -> SampleOut:
     round_ = get_round_or_404(round_name)
-    return build_sample(round_, LocatedSample(round_, sample_no), include_image)
+    sample, _ = build_sample(round_, LocatedSample(round_, sample_no), include_image)
+    return sample
 
 
 @app.post(
@@ -400,16 +437,35 @@ def get_batch(round_name: str, payload: BatchRequest) -> BatchOut:
             "unknown samples",
             [{"sample_no": n} for n in missing],
         )
+    # Resolve every sample before building the response: if any one of them
+    # has no trustworthy crop the whole batch fails (no partial payload), and
+    # all failing samples are named so the caller can diagnose them at once.
+    resolved: list[SampleOut] = []
+    failures: list[dict[str, Any]] = []
+    for n in unique:
+        try:
+            resolved.append(
+                build_sample(round_, LocatedSample(round_, n), payload.include_image)[0]
+            )
+        except APIError as exc:
+            if exc.code != "crop_unavailable":
+                raise
+            failures.append({"sample_no": n, **(exc.details or [{}])[0]})
+    if failures:
+        names = ", ".join(str(item["sample_no"]) for item in failures)
+        raise APIError(
+            503,
+            "crop_unavailable",
+            f"batch aborted: no trustworthy crop for sample(s) {names}",
+            failures,
+        )
     return BatchOut(
         round=round_.name,
         seed=round_.seed,
         crop_width=round_.crop_width,
         crop_height=round_.crop_height,
         annotation_revision=round_.annotation_rev,
-        samples=[
-            build_sample(round_, LocatedSample(round_, n), payload.include_image)
-            for n in unique
-        ],
+        samples=resolved,
     )
 
 
@@ -418,15 +474,21 @@ def get_batch(round_name: str, payload: BatchRequest) -> BatchOut:
     tags=["sampling"],
     summary="裁剪图 PNG（sha256 与 JSON image_sha256 一致）",
 )
-def get_sample_image(round_name: str, sample_no: int) -> FileResponse:
+def get_sample_image(round_name: str, sample_no: int) -> Response:
     round_ = get_round_or_404(round_name)
     located = LocatedSample(round_, sample_no)
-    return FileResponse(
-        located.path,
+    # Serve the bytes that were verified, not the file on disk: another worker
+    # may be repairing that file concurrently.
+    return Response(
+        content=located.crop.data,
         media_type="image/png",
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
-        filename=f"{round_.name}_sample_{sample_no:04d}.png",
-        content_disposition_type="inline",
+        headers={
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "Content-Disposition": (
+                f'inline; filename="{round_.name}_sample_{sample_no:04d}.png"'
+            ),
+            "X-Content-SHA256": located.sha256,
+        },
     )
 
 
@@ -439,16 +501,9 @@ def get_sample_image(round_name: str, sample_no: int) -> FileResponse:
 def get_sample_preview(round_name: str, sample_no: int) -> Response:
     round_ = get_round_or_404(round_name)
     located = LocatedSample(round_, sample_no)
-    data = render_with_overlay(
-        SAMPLES_DIR / located.sample["filename"],
-        located.crop_x,
-        located.crop_y,
-        round_.crop_width,
-        round_.crop_height,
-        located.annotations,
-        int(located.sample["width"]),
-        int(located.sample["height"]),
-    )
+    # Draw on the exact crop bytes served by /image, so the preview is always
+    # the same crop even if the cache is being repaired or the source is gone.
+    data = render_overlay(located.crop.data, located.projected)
     return Response(content=data, media_type="image/png")
 
 
