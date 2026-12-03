@@ -1,0 +1,283 @@
+{
+  "generator_version": 1,
+  "width": 960,
+  "height": 640,
+  "samples": [
+    {
+      "sample_no": 1,
+      "file": "sample_0001.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "070e5ef1bf103763c2288a26b14625cf0af2a41120e0dbc06e6e8c3174c7371f",
+      "annotations": [
+        {
+          "label": "crack",
+          "x1": 366,
+          "y1": 231,
+          "x2": 560,
+          "y2": 395
+        },
+        {
+          "label": "stain",
+          "x1": 30,
+          "y1": 519,
+          "x2": 92,
+          "y2": 595
+        }
+      ]
+    },
+    {
+      "sample_no": 2,
+      "file": "sample_0002.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "18ea6a6c5082fc10d14d044116d0b40a4625496690ddc45a4c5970f92bc45236",
+      "annotations": [
+        {
+          "label": "pit",
+          "x1": 158,
+          "y1": 363,
+          "x2": 196,
+          "y2": 401
+        },
+        {
+          "label": "scratch",
+          "x1": 694,
+          "y1": 444,
+          "x2": 850,
+          "y2": 501
+        },
+        {
+          "label": "pit",
+          "x1": 728,
+          "y1": 610,
+          "x2": 752,
+          "y2": 634
+        }
+      ]
+    },
+    {
+      "sample_no": 3,
+      "file": "sample_0003.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "51a5c4c12c86a74b507367912b0d6de203c8abee63f1ce8710e4be4225efe20b",
+      "annotations": [
+        {
+          "label": "crack",
+          "x1": 465,
+          "y1": 71,
+          "x2": 601,
+          "y2": 167
+        }
+      ]
+    },
+    {
+      "sample_no": 4,
+      "file": "sample_0004.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "3f1da812145aefa64e6928fc99026c6ef1e020142ba0c30f93574109a2b2fd17",
+      "annotations": [
+        {
+          "label": "pit",
+          "x1": 374,
+          "y1": 260,
+          "x2": 402,
+          "y2": 288
+        },
+        {
+          "label": "scratch",
+          "x1": 639,
+          "y1": 363,
+          "x2": 878,
+          "y2": 425
+        }
+      ]
+    },
+    {
+      "sample_no": 5,
+      "file": "sample_0005.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "62f4190858bfa5ec8adbea67e36afe9a7ef7f4146be4ae1e9252fe064ccf9bae",
+      "annotations": [
+        {
+          "label": "stain",
+          "x1": 153,
+          "y1": 88,
+          "x2": 225,
+          "y2": 190
+        },
+        {
+          "label": "stain",
+          "x1": 389,
+          "y1": 308,
+          "x2": 499,
+          "y2": 418
+        },
+        {
+          "label": "crack",
+          "x1": 628,
+          "y1": 376,
+          "x2": 880,
+          "y2": 597
+        }
+      ]
+    },
+    {
+      "sample_no": 6,
+      "file": "sample_0006.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "9b76c52f2851c63ba163cdc306ae72f62a2512d1016aa83bebf8423e39fbc945",
+      "annotations": [
+        {
+          "label": "pit",
+          "x1": 427,
+          "y1": 186,
+          "x2": 455,
+          "y2": 214
+        }
+      ]
+    },
+    {
+      "sample_no": 7,
+      "file": "sample_0007.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "a646930773a5dfa05a44ae8f6a5bf197b257a3baaababa3cbdfccf56d3bd48f6",
+      "annotations": [
+        {
+          "label": "crack",
+          "x1": 178,
+          "y1": 77,
+          "x2": 405,
+          "y2": 222
+        },
+        {
+          "label": "stain",
+          "x1": 150,
+          "y1": 381,
+          "x2": 268,
+          "y2": 465
+        }
+      ]
+    },
+    {
+      "sample_no": 8,
+      "file": "sample_0008.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "79e91a9543a3c17ed477f7f2d99c5bd134296dd755840293036a23d236b3a71a",
+      "annotations": [
+        {
+          "label": "pit",
+          "x1": 555,
+          "y1": 108,
+          "x2": 587,
+          "y2": 140
+        },
+        {
+          "label": "scratch",
+          "x1": 872,
+          "y1": 140,
+          "x2": 960,
+          "y2": 206
+        },
+        {
+          "label": "scratch",
+          "x1": 203,
+          "y1": 265,
+          "x2": 421,
+          "y2": 399
+        }
+      ]
+    },
+    {
+      "sample_no": 9,
+      "file": "sample_0009.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "cbd24b65f98aac2cb729953b971dc0088aa7a08f6e5d5eea60f7b4e095662898",
+      "annotations": [
+        {
+          "label": "stain",
+          "x1": 416,
+          "y1": 85,
+          "x2": 540,
+          "y2": 137
+        }
+      ]
+    },
+    {
+      "sample_no": 10,
+      "file": "sample_0010.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "c532bb2dd84691910425a27528d36326ec8c440d51a754ef16364b2e62fdad39",
+      "annotations": [
+        {
+          "label": "scratch",
+          "x1": 682,
+          "y1": 325,
+          "x2": 831,
+          "y2": 375
+        },
+        {
+          "label": "pit",
+          "x1": 80,
+          "y1": 397,
+          "x2": 112,
+          "y2": 429
+        }
+      ]
+    },
+    {
+      "sample_no": 11,
+      "file": "sample_0011.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "ea59b900791af96bb515bfe4cd99f5c643b5e1e5e869c1605d0ac2b90a10a75e",
+      "annotations": [
+        {
+          "label": "crack",
+          "x1": 340,
+          "y1": 60,
+          "x2": 530,
+          "y2": 217
+        },
+        {
+          "label": "stain",
+          "x1": 453,
+          "y1": 394,
+          "x2": 521,
+          "y2": 488
+        },
+        {
+          "label": "crack",
+          "x1": 135,
+          "y1": 401,
+          "x2": 396,
+          "y2": 577
+        }
+      ]
+    },
+    {
+      "sample_no": 12,
+      "file": "sample_0012.png",
+      "width": 960,
+      "height": 640,
+      "sha256": "3296dc4ddfb8142817f1172ea70899bff20a20211fedd57b8daa0ffeb72d848f",
+      "annotations": [
+        {
+          "label": "scratch",
+          "x1": 397,
+          "y1": 444,
+          "x2": 609,
+          "y2": 513
+        }
+      ]
+    }
+  ]
+}
